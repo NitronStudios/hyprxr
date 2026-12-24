@@ -26,4 +26,5 @@ Requirements: [Rust toolchain](https://rustup.rs/) (MSVC), optional `ffmpeg` in 
 ```bat
 start.bat
 ```
+*(See [WINDOWS_SETUP.md](WINDOWS_SETUP.md) for Windows setup steps and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for full architecture, protocol, and debugging history.)*
 *(Note: HyprXR is a spatial desktop / 3D XR app — playing true 360° **Roblox VR** on Windows still requires SteamVR/OpenXR via ALVR+PhoneVR or iVRy.)*
