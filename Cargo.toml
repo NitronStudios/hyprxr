@@ -1,0 +1,39 @@
+[package]
+name = "hyprxr"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = { version = "0.8.9", features = ["ws", "json"] }
+axum-server = { version = "0.9.2", features = ["tls-rustls"] }
+bytes = "1.12.2"
+futures-util = "0.3.34"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+jpeg-encoder = "0.7.1"
+local-ip-address = "0.6.15"
+ort = { version = "=2.0.0-rc.15", features = ["cuda", "download-binaries", "copy-dylibs"] }
+qrcode = "0.15.0"
+rcgen = "0.14.12"
+rustls = { version = "0.23.49", features = ["ring"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["full"] }
+tower-http = { version = "0.7.1", features = ["fs", "cors"] }
+tracing = "0.1.45"
+tracing-subscriber = "0.3.24"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.13.2"
+memmap2 = "0.9.12"
+rustix = { version = "1.1.7", features = ["fs", "mm"] }
+wayland-client = "0.31.15"
+wayland-protocols-wlr = { version = "0.3.12", features = ["client"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }

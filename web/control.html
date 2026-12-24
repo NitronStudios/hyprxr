@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HyprXR — PC Control Panel</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --card: #0f1624;
+      --border: rgba(140, 190, 255, 0.16);
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --text: #eaf2ff;
+      --muted: #8ea3c2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stat .k {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stat .v {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+      color: #041421;
+      border-color: transparent;
+    }
+
+    button.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+    }
+
+    button.danger {
+      border-color: rgba(248, 113, 113, 0.4);
+      color: #fecaca;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 16px;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .field label strong {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    select {
+      background: #0a101d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      width: 100%;
+    }
+
+    .mon-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+
+    #hand-canvas {
+      width: 100%;
+      height: 220px;
+      background: #060a10;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .pill.ok {
+      border-color: rgba(52, 211, 153, 0.5);
+      color: var(--ok);
+    }
+
+    .pill.off {
+      border-color: rgba(248, 113, 113, 0.5);
+      color: var(--danger);
+    }
+
+    .urlbox {
+      font-family: monospace;
+      background: #060a10;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>HyprXR Control Panel</h1>
+        <div class="sub">Adjust headset lenses, passthrough, monitors, and hand tracking live while wearing your VR
+          headset</div>
+      </div>
+      <span class="pill off" id="phone-badge">Phone Disconnected</span>
+    </header>
+
+    <div class="card">
+      <div class="stats-row">
+        <div class="stat">
+          <div class="k">Stream</div>
+          <div class="v" id="st-stream">0 fps</div>
+        </div>
+        <div class="stat">
+          <div class="k">Bitrate</div>
+          <div class="v" id="st-kbps">0 Mbps</div>
+        </div>
+        <div class="stat">
+          <div class="k">Encoder</div>
+          <div class="v" id="st-enc">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">Phone Render</div>
+          <div class="v" id="st-rfps">0 fps</div>
+        </div>
+        <div class="stat">
+          <div class="k">Hand Tracking</div>
+          <div class="v" id="st-hand">none</div>
+        </div>
+        <div class="stat">
+          <div class="k">uinput Mouse</div>
+          <div class="v" id="st-uinput">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">PC Virtual World</div>
+          <div class="v" id="st-world">off</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="card">
+          <h2>Quick Controls</h2>
+          <div class="btns">
+            <button class="primary" id="btn-recenter">Recenter View</button>
+            <button id="tog-passthrough">XR Passthrough</button>
+            <button id="tog-stereo">Stereo SBS</button>
+            <button id="tog-hands">Hand Tracking</button>
+            <button id="tog-dual">Dual Hands</button>
+            <button id="tog-mode">Input: Hands</button>
+            <button id="tog-grid">VR Grid</button>
+            <button id="tog-fusion">Fusion Crosshair</button>
+            <button id="tog-ca">Chromatic Fix</button>
+            <button id="tog-mirror">Mirror Hand X</button>
+          </div>
+          <div class="btns">
+            <button data-preset="vrbox">₹600 VR Box</button>
+            <button data-preset="cardboard2">Cardboard V2</button>
+            <button data-preset="irusu">Irusu / Shinecon</button>
+            <button data-preset="flat">Flat Test</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Live Headset Calibration (Synced to Phone)</h2>
+          <div class="grid">
+            <div class="field"><label>Image Separation (Fix Double!) <strong id="val-eye_sep_mm">61.0
+                  mm</strong></label><input type="range" data-cfg="eye_sep_mm" min="40" max="80" step="0.5"></div>
+            <div class="field"><label>Center Shift X (Notch Fix) <strong
+                  id="val-lens_center_x">0.0%</strong></label><input type="range" data-cfg="lens_center_x" min="-0.08"
+                max="0.08" step="0.002"></div>
+            <div class="field"><label>Vertical Shift Y <strong id="val-lens_center_y">0.0%</strong></label><input
+                type="range" data-cfg="lens_center_y" min="-0.14" max="0.14" step="0.005"></div>
+            <div class="field"><label>Phone Width <strong id="val-phone_width_mm">150.5 mm</strong></label><input
+                type="range" data-cfg="phone_width_mm" min="120" max="180" step="0.5"></div>
+            <div class="field"><label>3D Depth IPD <strong id="val-ipd_mm">63 mm</strong></label><input type="range"
+                data-cfg="ipd_mm" min="48" max="76" step="0.5"></div>
+            <div class="field"><label>Distortion k1 <strong id="val-k1">0.22</strong></label><input type="range"
+                data-cfg="k1" min="-0.15" max="0.75" step="0.01"></div>
+            <div class="field"><label>Distortion k2 <strong id="val-k2">0.06</strong></label><input type="range"
+                data-cfg="k2" min="-0.15" max="0.45" step="0.01"></div>
+            <div class="field"><label>Head Track Gain <strong id="val-head_track_gain">1.00×</strong></label><input
+                type="range" data-cfg="head_track_gain" min="0.5" max="2.0" step="0.05"></div>
+            <div class="field"><label>Lens Scale <strong id="val-eye_scale">0.90</strong></label><input type="range"
+                data-cfg="eye_scale" min="0.55" max="1.2" step="0.01"></div>
+            <div class="field"><label>FOV <strong id="val-fov_deg">86°</strong></label><input type="range"
+                data-cfg="fov_deg" min="60" max="118" step="1"></div>
+            <div class="field"><label>Screen Distance <strong id="val-screen_distance">1.65 m</strong></label><input
+                type="range" data-cfg="screen_distance" min="0.85" max="3.8" step="0.05"></div>
+            <div class="field"><label>Screen Width <strong id="val-screen_width">2.35 m</strong></label><input
+                type="range" data-cfg="screen_width" min="1.0" max="4.8" step="0.05"></div>
+            <div class="field"><label>Screen Curve <strong id="val-screen_curve">0.30</strong></label><input
+                type="range" data-cfg="screen_curve" min="0.0" max="1.0" step="0.02"></div>
+            <div class="field"><label>Screen X Offset <strong id="val-screen_x_offset">0.00 m</strong></label><input
+                type="range" data-cfg="screen_x_offset" min="-1.8" max="1.8" step="0.02"></div>
+            <div class="field"><label>Screen Y Offset <strong id="val-screen_y_offset">0.00 m</strong></label><input
+                type="range" data-cfg="screen_y_offset" min="-1.0" max="1.0" step="0.02"></div>
+            <div class="field"><label>Passthrough Dim <strong id="val-passthrough_dim">0.26</strong></label><input
+                type="range" data-cfg="passthrough_dim" min="0.0" max="0.85" step="0.02"></div>
+            <div class="field"><label>Passthrough Scale <strong id="val-passthrough_scale">1.08</strong></label><input
+                type="range" data-cfg="passthrough_scale" min="0.6" max="2.2" step="0.02"></div>
+            <div class="field"><label>Hand Gain <strong id="val-hand_gain">1.45</strong></label><input type="range"
+                data-cfg="hand_gain" min="0.8" max="2.6" step="0.05"></div>
+            <div class="field"><label>Hand FPS <strong id="val-hand_fps">20</strong></label><input type="range"
+                data-cfg="hand_fps" min="5" max="30" step="1"></div>
+            <div class="field"><label>Pinch Threshold <strong id="val-pinch_threshold">0.42</strong></label><input
+                type="range" data-cfg="pinch_threshold" min="0.22" max="0.72" step="0.01"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3D Virtual World (Real 3D Room Scan &amp; VR Worlds)</h2>
+          <div class="btns">
+            <button id="tog-scan">Scan: LIVE</button>
+            <button id="btn-clear-world" class="danger">Clear 3D Scan</button>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>3D World Mode (True 360° World Space)</label>
+              <select id="sel-world">
+                <option value="off">Off (Flat Passthrough / Void)</option>
+                <option value="room_3d">Real Room 3D Scan (360° Voxels)</option>
+                <option value="blocks_3d">3D Block World (Voxel Room)</option>
+                <option value="studio_3d">3D Virtual Studio (Pillars + Horizon)</option>
+                <option value="space_3d">3D Orbital Space Deck</option>
+              </select>
+            </div>
+            <div class="field"><label>3D Depth Scale <strong id="val-world_depth_strength">1.00</strong></label><input
+                type="range" data-cfg="world_depth_strength" min="0.3" max="1.8" step="0.05"></div>
+            <div class="field"><label>Voxel Size <strong id="val-world_voxel_mm">11 cm</strong></label><input
+                type="range" data-cfg="world_voxel_mm" min="60" max="220" step="10"></div>
+            <div class="field"><label>Scan Rate <strong id="val-world_fps">8</strong></label><input
+                type="range" data-cfg="world_fps" min="2" max="20" step="1"></div>
+          </div>
+          <div class="sub" style="margin-top:8px;">Look slowly around your room to build the 360° 3D voxel world on RTX 3050 CUDA, then click <strong>Scan: FROZEN</strong> so GPU rests at 0%! USB URL: <code>https://localhost:8443</code></div>
+        </div>
+
+        <div class="card">
+          <h2>Video Streaming</h2>
+          <div class="grid">
+            <div class="field">
+              <label>Codec</label>
+              <select id="sel-codec">
+                <option value="h264">H.264 NVENC (Recommended, low bandwidth)</option>
+                <option value="mjpeg">MJPEG (Rust fallback, universal)</option>
+              </select>
+            </div>
+            <div class="field"><label>Stream Width <strong id="val-stream_width">1920 px</strong></label><input
+                type="range" data-cfg="stream_width" min="640" max="1920" step="160"></div>
+            <div class="field"><label>Target FPS <strong id="val-stream_fps">60</strong></label><input type="range"
+                data-cfg="stream_fps" min="20" max="60" step="5"></div>
+            <div class="field"><label>H.264 Bitrate <strong id="val-stream_bitrate_kbps">14000
+                  kbps</strong></label><input type="range" data-cfg="stream_bitrate_kbps" min="2000" max="25000"
+                step="500"></div>
+            <div class="field"><label>MJPEG Quality <strong id="val-mjpeg_quality">68</strong></label><input
+                type="range" data-cfg="mjpeg_quality" min="35" max="90" step="1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Phone Connect URL</h2>
+          <div class="urlbox" id="phone-url">Loading...</div>
+          <div class="sub" style="margin-top:8px;">Open on phone Chrome/Brave. Accept the self-signed HTTPS prompt once
+            (Advanced → Proceed).</div>
+        </div>
+
+        <div class="card">
+          <h2>Hyprland Monitors</h2>
+          <div class="btns">
+            <button class="primary" id="btn-create-mon">+ Create 1920×1080 Virtual Monitor</button>
+            <button id="btn-refresh-mon">Refresh</button>
+          </div>
+          <div id="mon-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Live Hand Skeleton Debug</h2>
+          <canvas id="hand-canvas" width="400" height="220"></canvas>
+          <div class="sub" style="margin-top:8px;" id="hand-debug-text">Waiting for hand landmarks from phone...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONNECTIONS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+    const PRESETS = {
+      vrbox: { stereo_enabled: true, ipd_mm: 63, eye_sep_mm: 61, k1: 0.22, k2: 0.06, eye_scale: 0.90, fov_deg: 86, chromatic_aberration: false },
+      cardboard2: { stereo_enabled: true, ipd_mm: 64, eye_sep_mm: 62, k1: 0.34, k2: 0.14, eye_scale: 0.86, fov_deg: 84, chromatic_aberration: false },
+      irusu: { stereo_enabled: true, ipd_mm: 63.5, eye_sep_mm: 62.5, k1: 0.18, k2: 0.04, eye_scale: 0.92, fov_deg: 92, chromatic_aberration: false },
+      flat: { stereo_enabled: false, k1: 0, k2: 0, eye_scale: 1.0, fov_deg: 80, chromatic_aberration: false },
+    };
+
+    let cfg = {};
+    let ws;
+    let patchTimer = null;
+    let pendingPatch = {};
+
+    const fmt = {
+      ipd_mm: v => `${Number(v).toFixed(1)} mm`,
+      eye_sep_mm: v => `${Number(v).toFixed(1)} mm`,
+      phone_width_mm: v => `${Number(v).toFixed(1)} mm`,
+      lens_center_x: v => `${(Number(v) * 100).toFixed(1)}%`,
+      lens_center_y: v => `${(Number(v) * 100).toFixed(1)}%`,
+      head_track_gain: v => `${Number(v).toFixed(2)}×`,
+      k1: v => Number(v).toFixed(2),
+      k2: v => Number(v).toFixed(2),
+      eye_scale: v => Number(v).toFixed(2),
+      fov_deg: v => `${Math.round(v)}°`,
+      screen_distance: v => `${Number(v).toFixed(2)} m`,
+      screen_width: v => `${Number(v).toFixed(2)} m`,
+      screen_curve: v => Number(v).toFixed(2),
+      screen_x_offset: v => `${Number(v).toFixed(2)} m`,
+      screen_y_offset: v => `${Number(v).toFixed(2)} m`,
+      passthrough_dim: v => Number(v).toFixed(2),
+      passthrough_scale: v => Number(v).toFixed(2),
+      world_depth_strength: v => Number(v).toFixed(2),
+      world_fps: v => `${Math.round(v)}`,
+      world_voxel_mm: v => `${Math.round(v / 10)} cm`,
+      hand_gain: v => Number(v).toFixed(2),
+      hand_fps: v => `${Math.round(v)}`,
+      pinch_threshold: v => Number(v).toFixed(2),
+      stream_width: v => `${Math.round(v)} px`,
+      stream_fps: v => `${Math.round(v)}`,
+      stream_bitrate_kbps: v => `${Math.round(v)} kbps`,
+      mjpeg_quality: v => `${Math.round(v)}`,
+    };
+
+    function sendMsg(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+    }
+
+    function sendPatch(patch, immediate = false) {
+      Object.assign(cfg, patch);
+      syncUI();
+      Object.assign(pendingPatch, patch);
+      if (immediate) {
+        clearTimeout(patchTimer);
+        sendMsg({ type: "config_patch", patch: pendingPatch });
+        pendingPatch = {};
+        return;
+      }
+      clearTimeout(patchTimer);
+      patchTimer = setTimeout(() => {
+        sendMsg({ type: "config_patch", patch: pendingPatch });
+        pendingPatch = {};
+      }, 60);
+    }
+
+    function syncUI() {
+      document.querySelectorAll("[data-cfg]").forEach(el => {
+        const k = el.dataset.cfg;
+        if (cfg[k] !== undefined) {
+          if (document.activeElement !== el) el.value = cfg[k];
+          const lbl = document.getElementById(`val-${k}`);
+          if (lbl && fmt[k]) lbl.textContent = fmt[k](cfg[k]);
+        }
+      });
+      document.getElementById("sel-codec").value = cfg.stream_codec || "h264";
+      const wsEl = document.getElementById("sel-world");
+      if (wsEl) wsEl.value = cfg.world_style || "off";
+      const tog = (id, active, text) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle("active", !!active);
+        if (text) b.textContent = text;
+      };
+      tog("tog-passthrough", cfg.passthrough);
+      tog("tog-stereo", cfg.stereo_enabled);
+      tog("tog-hands", cfg.hand_tracking);
+      tog("tog-dual", cfg.dual_hands);
+      tog("tog-scan", cfg.world_scanning, cfg.world_scanning ? "Scan: LIVE" : "Scan: FROZEN");
+      tog("tog-grid", cfg.show_grid);
+      tog("tog-fusion", cfg.fusion_test);
+      tog("tog-ca", cfg.chromatic_aberration);
+      tog("tog-mirror", cfg.hand_mirror_x);
+      tog("tog-mode", cfg.input_mode !== "off", `Input: ${cfg.input_mode || "hands"}`);
+    }
+
+    function renderMonitors(mons) {
+      const el = document.getElementById("mon-list");
+      el.innerHTML = "";
+      (mons || []).forEach(m => {
+        const row = document.createElement("div");
+        row.className = "mon-item";
+        row.innerHTML = `<span><strong>${m.name}</strong> (${m.width}×${m.height} @ ${Math.round(m.refresh_rate)}Hz)</span>`;
+        if (m.is_headless) {
+          const btn = document.createElement("button");
+          btn.className = "danger";
+          btn.textContent = "Remove";
+          btn.onclick = () => sendMsg({ type: "remove_headless", name: m.name });
+          row.appendChild(btn);
+        }
+        el.appendChild(row);
+      });
+    }
+
+    function drawSkeleton(ctx, c, lms, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      for (const [a, b] of CONNECTIONS) {
+        ctx.beginPath();
+        ctx.moveTo(lms[a][0] * c.width, lms[a][1] * c.height);
+        ctx.lineTo(lms[b][0] * c.width, lms[b][1] * c.height);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 21; i++) {
+        ctx.fillStyle = (i === 4 || i === 8 || i === 12 || i === 16) ? "#ffffff" : color;
+        ctx.beginPath();
+        ctx.arc(lms[i][0] * c.width, lms[i][1] * c.height, i === 8 ? 5 : 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawHand(h) {
+      const c = document.getElementById("hand-canvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      const info = document.getElementById("hand-debug-text");
+      if (!h || !h.detected || !h.landmarks || h.landmarks.length < 21) {
+        info.textContent = "No hand detected in rear camera view";
+        return;
+      }
+      const color = h.window_moving ? "#fb923c"
+        : h.dual_transforming ? "#2dd4bf"
+          : h.pinching ? "#34d399"
+            : h.right_pinching ? "#e879f9"
+              : h.middle_pinching ? "#a78bfa"
+                : h.scrolling ? "#fbbf24"
+                  : "#38bdf8";
+      drawSkeleton(ctx, c, h.landmarks, color);
+      if (h.secondary_landmarks && h.secondary_landmarks.length >= 21) {
+        drawSkeleton(ctx, c, h.secondary_landmarks, h.dual_transforming ? "#2dd4bf" : "#60a5fa");
+      }
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      const cx = h.cursor_x * c.width, cy = h.cursor_y * c.height;
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.stroke();
+      const ev = h.click_event ? ` [${h.click_event.toUpperCase()}]` : "";
+      info.textContent = `${h.hands_count || 1}H • ${h.gesture.toUpperCase()}${ev} • pinch=${h.pinch_ratio.toFixed(2)} • ${h.fps.toFixed(0)} fps • (${h.cursor_x.toFixed(2)}, ${h.cursor_y.toFixed(2)})`;
+    }
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(`${proto}://${location.host}/ws/control`);
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "config") { cfg = msg.config; syncUI(); }
+        else if (msg.type === "monitors") renderMonitors(msg.monitors);
+        else if (msg.type === "hand") drawHand(msg.hand);
+        else if (msg.type === "stats") {
+          const s = msg.stats;
+          const badge = document.getElementById("phone-badge");
+          badge.textContent = s.xr_clients > 0 ? `Phone Connected (${s.xr_clients})` : "Phone Disconnected";
+          badge.className = `pill ${s.xr_clients > 0 ? "ok" : "off"}`;
+          document.getElementById("st-stream").textContent = `${s.stream_fps.toFixed(0)} fps`;
+          document.getElementById("st-kbps").textContent = `${(s.stream_kbps / 1000).toFixed(1)} Mbps`;
+          document.getElementById("st-enc").textContent = s.encoder_name || s.stream_codec || "—";
+          document.getElementById("st-rfps").textContent = `${(s.head?.render_fps || 0).toFixed(0)} fps (${s.head?.sensor_mode || "?"})`;
+          document.getElementById("st-hand").textContent = s.hand?.detected ? `${s.hand.gesture} (${s.hand.fps.toFixed(0)})` : "none";
+          document.getElementById("st-uinput").textContent = s.uinput_available ? "OK" : "Unavailable";
+          const wEl = document.getElementById("st-world");
+          if (wEl) {
+            if (s.world_style === "room_3d" || s.world_style === "blocks_3d") {
+              wEl.textContent = `${s.world_voxels || 0} voxels (${s.world_backend})`;
+            } else if (s.world_style && s.world_style !== "off") {
+              wEl.textContent = s.world_style;
+            } else {
+              wEl.textContent = "off";
+            }
+          }
+          if (s.urls?.length) document.getElementById("phone-url").textContent = s.urls.join("  |  ");
+        }
+      };
+      ws.onclose = () => setTimeout(connect, 1200);
+    }
+
+    document.querySelectorAll("[data-cfg]").forEach(el => {
+      el.addEventListener("input", () => {
+        const k = el.dataset.cfg;
+        const v = Number(el.value);
+        const lbl = document.getElementById(`val-${k}`);
+        if (lbl && fmt[k]) lbl.textContent = fmt[k](v);
+        sendPatch({ [k]: v });
+      });
+    });
+    document.getElementById("sel-codec").onchange = e => sendPatch({ stream_codec: e.target.value }, true);
+    const selWorld = document.getElementById("sel-world");
+    if (selWorld) selWorld.onchange = e => sendPatch({ world_style: e.target.value }, true);
+    const togScan = document.getElementById("tog-scan");
+    if (togScan) togScan.onclick = () => sendPatch({ world_scanning: !cfg.world_scanning }, true);
+    const clrWorld = document.getElementById("btn-clear-world");
+    if (clrWorld) clrWorld.onclick = () => sendMsg({ type: "clear_world" });
+    document.getElementById("btn-recenter").onclick = () => sendMsg({ type: "recenter" });
+    document.getElementById("btn-create-mon").onclick = () => sendMsg({ type: "create_headless", width: 1920, height: 1080, fps: 60 });
+    document.getElementById("btn-refresh-mon").onclick = () => sendMsg({ type: "refresh_monitors" });
+    document.getElementById("tog-passthrough").onclick = () => sendPatch({ passthrough: !cfg.passthrough }, true);
+    document.getElementById("tog-stereo").onclick = () => sendPatch({ stereo_enabled: !cfg.stereo_enabled }, true);
+    document.getElementById("tog-hands").onclick = () => sendPatch({ hand_tracking: !cfg.hand_tracking }, true);
+    document.getElementById("tog-dual").onclick = () => sendPatch({ dual_hands: !cfg.dual_hands }, true);
+    document.getElementById("tog-grid").onclick = () => sendPatch({ show_grid: !cfg.show_grid }, true);
+    document.getElementById("tog-fusion").onclick = () => sendPatch({ fusion_test: !cfg.fusion_test }, true);
+    document.getElementById("tog-ca").onclick = () => sendPatch({ chromatic_aberration: !cfg.chromatic_aberration }, true);
+    document.getElementById("tog-mirror").onclick = () => sendPatch({ hand_mirror_x: !cfg.hand_mirror_x }, true);
+    document.getElementById("tog-mode").onclick = () => {
+      const modes = ["hands", "gaze", "off"];
+      const next = modes[(modes.indexOf(cfg.input_mode || "hands") + 1) % modes.length];
+      sendPatch({ input_mode: next }, true);
+    };
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.onclick = () => sendPatch(PRESETS[btn.dataset.preset], true);
+    });
+
+    connect();
+  </script>
+</body>
+
+</html>

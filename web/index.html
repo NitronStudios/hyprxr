@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>HyprXR — Wireless Spatial Desktop</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="xr-canvas"></canvas>
+  <video id="passthrough-video" autoplay playsinline muted></video>
+
+  <div id="hud-bar">
+    <span class="dot" id="ws-dot"></span>
+    <span id="hud-ws">Connecting</span>
+    <span>•</span>
+    <span id="hud-stream">0 fps</span>
+    <span>•</span>
+    <span id="hud-hand">Hand: off</span>
+  </div>
+
+  <button id="vr-exit-btn">Tap to Exit XR / Calibrate</button>
+
+  <div id="setup-panel">
+    <div class="setup-card">
+      <div class="card-head">
+        <div class="brand">
+          <h1>HyprXR Spatial Desktop</h1>
+          <span id="sub-status">Moto G54 / Cardboard XR • Hyprland Wireless</span>
+        </div>
+        <button class="primary" id="btn-enter-xr">Start XR Fullscreen</button>
+      </div>
+
+      <div class="cta-row">
+        <button id="btn-recenter">Recenter View</button>
+        <button id="btn-enable-sensors">Enable Gyro</button>
+        <button id="btn-add-monitor">+ Virtual Monitor</button>
+        <button id="btn-toggle-panel-hide">Peek Screen</button>
+      </div>
+
+      <div class="preset-row">
+        <button data-preset="vrbox">₹600 VR Box</button>
+        <button data-preset="cardboard2">Cardboard V2</button>
+        <button data-preset="irusu">Irusu / Shinecon</button>
+        <button data-preset="flat">Flat Test (No Lenses)</button>
+      </div>
+
+      <div class="toggle-grid">
+        <button id="tog-stereo">Stereo SBS</button>
+        <button id="tog-passthrough">XR Passthrough</button>
+        <button id="tog-hands">Hand Tracking</button>
+        <button id="tog-dual">Dual Hands</button>
+        <button id="tog-mode">Input: Hands</button>
+        <button id="tog-dwell">Dwell Click</button>
+        <button id="tog-ca">Chromatic Fix</button>
+        <button id="tog-grid">VR Grid</button>
+        <button id="tog-fusion">Fusion Crosshair</button>
+        <button id="tog-codec">Codec: H.264</button>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label>Rear Camera Lens</label>
+          <select id="camera-select">
+            <option value="">Auto Rear Camera</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>3D Virtual World</label>
+          <select id="world-style-select">
+            <option value="off">Off (Flat Passthrough / Void)</option>
+            <option value="room_3d">Real Room 3D Scan (360° Voxels)</option>
+            <option value="blocks_3d">3D Block World (Voxel Room)</option>
+            <option value="studio_3d">3D Virtual Studio (Pillars + Horizon)</option>
+            <option value="space_3d">3D Orbital Space Deck</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Scan Controls</label>
+          <div style="display:flex; gap:6px;">
+            <button id="tog-scan" style="flex:1;">Scan: LIVE</button>
+            <button id="btn-clear-world" class="danger">Clear 3D</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>3D Scan Depth Scale <strong id="val-world_depth_strength">1.00</strong></label>
+          <input type="range" data-cfg="world_depth_strength" min="0.3" max="1.8" step="0.05">
+        </div>
+
+        <div class="field">
+          <label>Image Separation (Fix Double Vision!) <strong id="val-eye_sep_mm">61.0 mm</strong></label>
+          <input type="range" data-cfg="eye_sep_mm" min="40" max="80" step="0.5">
+        </div>
+
+        <div class="field">
+          <label>Center Shift X (Notch Fix) <strong id="val-lens_center_x">0.0%</strong></label>
+          <input type="range" data-cfg="lens_center_x" min="-0.08" max="0.08" step="0.002">
+        </div>
+
+        <div class="field">
+          <label>Vertical Shift Y <strong id="val-lens_center_y">0.0%</strong></label>
+          <input type="range" data-cfg="lens_center_y" min="-0.14" max="0.14" step="0.005">
+        </div>
+
+        <div class="field">
+          <label>3D Depth IPD <strong id="val-ipd_mm">63 mm</strong></label>
+          <input type="range" data-cfg="ipd_mm" min="48" max="76" step="0.5">
+        </div>
+
+        <div class="field">
+          <label>Barrel Distortion k1 <strong id="val-k1">0.22</strong></label>
+          <input type="range" data-cfg="k1" min="-0.15" max="0.75" step="0.01">
+        </div>
+
+        <div class="field">
+          <label>Distortion k2 <strong id="val-k2">0.06</strong></label>
+          <input type="range" data-cfg="k2" min="-0.15" max="0.45" step="0.01">
+        </div>
+
+        <div class="field">
+          <label>Head Track Sensitivity <strong id="val-head_track_gain">1.00×</strong></label>
+          <input type="range" data-cfg="head_track_gain" min="0.5" max="2.0" step="0.05">
+        </div>
+
+        <div class="field">
+          <label>Lens Scale <strong id="val-eye_scale">0.90</strong></label>
+          <input type="range" data-cfg="eye_scale" min="0.55" max="1.20" step="0.01">
+        </div>
+
+        <div class="field">
+          <label>FOV <strong id="val-fov_deg">86°</strong></label>
+          <input type="range" data-cfg="fov_deg" min="60" max="118" step="1">
+        </div>
+
+        <div class="field">
+          <label>Screen Distance <strong id="val-screen_distance">1.65 m</strong></label>
+          <input type="range" data-cfg="screen_distance" min="0.85" max="3.8" step="0.05">
+        </div>
+
+        <div class="field">
+          <label>Screen Width <strong id="val-screen_width">2.35 m</strong></label>
+          <input type="range" data-cfg="screen_width" min="1.0" max="4.8" step="0.05">
+        </div>
+
+        <div class="field">
+          <label>Screen Curve <strong id="val-screen_curve">0.36</strong></label>
+          <input type="range" data-cfg="screen_curve" min="0.0" max="1.0" step="0.02">
+        </div>
+
+        <div class="field">
+          <label>Passthrough Dim <strong id="val-passthrough_dim">0.26</strong></label>
+          <input type="range" data-cfg="passthrough_dim" min="0.0" max="0.85" step="0.02">
+        </div>
+
+        <div class="field">
+          <label>Passthrough Scale <strong id="val-passthrough_scale">1.08</strong></label>
+          <input type="range" data-cfg="passthrough_scale" min="0.6" max="2.2" step="0.02">
+        </div>
+
+        <div class="field">
+          <label>Hand Reach Gain <strong id="val-hand_gain">1.45</strong></label>
+          <input type="range" data-cfg="hand_gain" min="0.8" max="2.6" step="0.05">
+        </div>
+
+        <div class="field">
+          <label>Pinch Threshold <strong id="val-pinch_threshold">0.42</strong></label>
+          <input type="range" data-cfg="pinch_threshold" min="0.22" max="0.72" step="0.01">
+        </div>
+      </div>
+
+      <div class="hint">
+        <strong>Single Hand:</strong> Index = move cursor • <strong>Thumb+Index pinch</strong> = tap click / double-tap / hold drag •
+        <strong>Thumb+Middle</strong> = right click • <strong>Thumb+Ring</strong> = middle click •
+        <strong>Peace sign</strong> = 2D scroll • <strong>Closed fist</strong> = move/swap window (SUPER+drag)<br>
+        <strong>Dual Hand:</strong> <strong>Both pinch</strong> = move/reposition desktop window •
+        <strong>Both peace signs</strong> = float/tile window •
+        <strong>Both fists swipe L/R</strong> = switch workspace • <strong>Both open palms hold 1.1s</strong> = recenter XR view
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="/xr.js"></script>
+</body>
+</html>
